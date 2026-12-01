@@ -127,25 +127,25 @@ const LanguageSwitcher = () => {
   };
 
   return (
-    <div style={{ position: 'absolute', top: '16px', left: '16px', zIndex: 999 }}>
+    <div style={{ position: 'absolute', top: '10px', left: '14px', zIndex: 999 }}>
       <div id="google_translate_element"></div>
       <select 
         className="notranslate"
         value={currentLang}
         onChange={(e) => changeLanguage(e.target.value)}
         style={{
-          padding: '6px 12px',
+          padding: '5px 11px',
           borderRadius: '20px',
-          border: '1px solid rgba(255,255,255,0.4)',
-          background: 'rgba(0,0,0,0.65)',
+          border: '1px solid rgba(255,255,255,0.35)',
+          background: 'rgba(15,23,42,0.85)',
           color: '#FFF',
-          fontSize: '0.78rem',
+          fontSize: '0.75rem',
           fontWeight: 700,
           backdropFilter: 'blur(8px)',
           WebkitBackdropFilter: 'blur(8px)',
           cursor: 'pointer',
           outline: 'none',
-          boxShadow: '0 4px 6px rgba(0,0,0,0.1)'
+          boxShadow: '0 4px 10px rgba(0,0,0,0.25)'
         }}
       >
         <option value="en">English</option>
@@ -433,8 +433,8 @@ export default function PublicProfileClient({ profile, isPreviewMode = false }) 
           </div>
         </>
       )}
+      <LanguageSwitcher />
       <div className="public-card-shell">
-        <LanguageSwitcher />
         {/* Desktop Website Executive Top Navbar (Strict Single Row, Zero Overlapping) */}
         <header className="desktop-navbar">
           <div className="desktop-nav-brand">

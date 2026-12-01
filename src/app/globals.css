@@ -83,10 +83,11 @@ input, textarea, select {
    ========================================================================== */
 .public-card-container {
   min-height: 100vh;
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 32px 16px;
+  padding: 50px 16px 32px;
   background: #090E1A;
   transition: all 0.3s ease;
 }
@@ -106,7 +107,7 @@ input, textarea, select {
 /* Desktop & Laptop Website Transformation */
 @media (min-width: 1024px) {
   .public-card-container {
-    padding: 36px 32px;
+    padding: 50px 32px 36px;
     align-items: flex-start;
     background: #0B1120;
   }
@@ -168,7 +169,7 @@ input, textarea, select {
 /* Tablet Layout (768px - 1023px) */
 @media (min-width: 768px) and (max-width: 1023px) {
   .public-card-container {
-    padding: 32px 24px;
+    padding: 50px 24px 32px;
     background: #0B1120;
   }
 
