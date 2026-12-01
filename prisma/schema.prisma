@@ -192,9 +192,10 @@ model PublicActivity {
   description String?
   category    String? // Community Event, Development Activity, Public Meeting, etc.
   photos      String? // comma-separated URLs or JSON
-  videoUrl    String?
-  highlights  String? // newline-separated or JSON list of key highlights/bullets
-  createdAt   DateTime @default(now())
+  videoUrl     String?
+  highlights   String? // newline-separated or JSON list of key highlights/bullets
+  displayOrder Int?     @default(0)
+  createdAt    DateTime @default(now())
 }
 
 model Award {

@@ -41,7 +41,9 @@ export async function getProfileBySlug(slug) {
       },
       projects: true,
       events: true,
-      publicActivities: true,
+      publicActivities: {
+        orderBy: [{ displayOrder: 'asc' }, { id: 'asc' }]
+      },
       awards: true,
       achievements: true,
       certifications: true,
@@ -80,7 +82,9 @@ export async function getProfileById(id) {
       productCategories: true,
       projects: true,
       events: true,
-      publicActivities: true,
+      publicActivities: {
+        orderBy: [{ displayOrder: 'asc' }, { id: 'asc' }]
+      },
       awards: true,
       achievements: true,
       certifications: true,
@@ -317,16 +321,17 @@ export async function updateProfile(id, data) {
     await prisma.publicActivity.deleteMany({ where: { profileId: id } });
     if (data.publicActivities.length > 0) {
       await prisma.publicActivity.createMany({
-        data: data.publicActivities.map(a => ({
+        data: data.publicActivities.map((a, idx) => ({
           profileId: id,
-          title: a.title,
-          date: a.date,
+          title: a.title || '',
+          date: a.date || '',
           location: a.location || null,
           description: a.description || null,
           category: a.category || null,
           photos: a.photos || null,
           videoUrl: a.videoUrl || null,
-          highlights: a.highlights || null
+          highlights: a.highlights || null,
+          displayOrder: idx + 1
         }))
       });
     }

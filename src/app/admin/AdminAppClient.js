@@ -2,7 +2,7 @@
 
 import ImageCropper from '@/components/ImageCropper';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import Image from 'next/image';
 import { QRCodeSVG } from 'qrcode.react';
 import imageCompression from 'browser-image-compression';
@@ -60,6 +60,102 @@ import {
   LogOut
 } from 'lucide-react';
 import PublicProfileClient from '../p/[slug]/PublicProfileClient';
+
+function SequenceNumberInput({ currentPosition, totalCount, onMoveTo }) {
+  const [draft, setDraft] = useState(String(currentPosition));
+  const skipNextBlurRef = useRef(false);
+
+  useEffect(() => {
+    setDraft(String(currentPosition));
+  }, [currentPosition]);
+
+  const parsed = parseInt(draft, 10);
+  const isDirty = draft !== String(currentPosition) && !isNaN(parsed);
+
+  const commit = () => {
+    const num = parseInt(draft, 10);
+    if (isNaN(num)) {
+      setDraft(String(currentPosition));
+      return;
+    }
+    const clamped = Math.max(1, Math.min(totalCount, num));
+    setDraft(String(clamped));
+    if (clamped !== currentPosition) {
+      onMoveTo(clamped);
+    }
+  };
+
+  return (
+    <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', flexShrink: 0 }}>
+      <span style={{ fontSize: '0.78rem', fontWeight: 700, color: '#92400E' }}>Seq #</span>
+      <input
+        type="number"
+        min={1}
+        max={totalCount}
+        value={draft}
+        onChange={(e) => setDraft(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            skipNextBlurRef.current = true;
+            commit();
+            e.currentTarget.blur();
+          } else if (e.key === 'Escape') {
+            skipNextBlurRef.current = true;
+            setDraft(String(currentPosition));
+            e.currentTarget.blur();
+          }
+        }}
+        onBlur={() => {
+          if (skipNextBlurRef.current) {
+            skipNextBlurRef.current = false;
+            return;
+          }
+          commit();
+        }}
+        title={`Type sequence number (1–${totalCount}) and press Enter`}
+        aria-label={`Sequence number for project ${currentPosition}`}
+        style={{
+          width: '48px',
+          padding: '2px 6px',
+          fontSize: '0.8rem',
+          fontWeight: 700,
+          color: '#92400E',
+          background: '#FFFBEB',
+          border: isDirty ? '1.5px solid #D97706' : '1px solid #F59E0B',
+          borderRadius: '6px',
+          textAlign: 'center',
+          outline: 'none'
+        }}
+      />
+      {isDirty && (
+        <button
+          type="button"
+          onMouseDown={(e) => {
+            e.preventDefault();
+            commit();
+          }}
+          title="Apply new sequence position"
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '2px',
+            padding: '2px 7px',
+            fontSize: '0.72rem',
+            fontWeight: 700,
+            color: '#FFFFFF',
+            background: '#D97706',
+            border: 'none',
+            borderRadius: '5px',
+            cursor: 'pointer'
+          }}
+        >
+          <Check size={11} /> Set
+        </button>
+      )}
+    </div>
+  );
+}
 
 export default function AdminAppClient({ initialProfiles, initialLeads, initialAppointments }) {
   const [profiles, setProfiles] = useState(initialProfiles);
@@ -369,6 +465,24 @@ export default function AdminAppClient({ initialProfiles, initialLeads, initialA
     // Re-assign displayOrder
     const reordered = newArr.map((m, idx) => ({ ...m, displayOrder: idx + 1 }));
     setModuleConfigs(reordered);
+  };
+
+  // Reorder Public Activity / Work / Project to a specific 1-based position
+  const movePublicActivityToPosition = (fromIndex, targetPosition) => {
+    const len = publicActivitiesList.length;
+    if (fromIndex < 0 || fromIndex >= len) return;
+    const clampedTargetIndex = Math.max(0, Math.min(len - 1, targetPosition - 1));
+    if (clampedTargetIndex === fromIndex) return;
+    setPublicActivitiesList(prev => {
+      if (fromIndex < 0 || fromIndex >= prev.length) return prev;
+      const targetIdx = Math.max(0, Math.min(prev.length - 1, targetPosition - 1));
+      if (targetIdx === fromIndex) return prev;
+      const next = [...prev];
+      const [moved] = next.splice(fromIndex, 1);
+      next.splice(targetIdx, 0, moved);
+      return next.map((item, idx) => ({ ...item, displayOrder: idx + 1 }));
+    });
+    showToast(`Project moved to #${clampedTargetIndex + 1}`);
   };
 
   // File upload helpers
@@ -2089,9 +2203,10 @@ export default function AdminAppClient({ initialProfiles, initialLeads, initialA
                               </span>
                             </div>
                             <button 
+                              type="button"
                               onClick={() => setPublicActivitiesList([
                                 ...publicActivitiesList, 
-                                { id: Date.now().toString(), title: '', category: 'Development Project', date: '', location: '', description: '', highlights: '', photos: '' }
+                                { id: Date.now().toString(), title: '', category: 'Development Project', date: '', location: '', description: '', highlights: '', photos: '', displayOrder: publicActivitiesList.length + 1 }
                               ])}
                               className="btn-action-outline"
                               style={{ padding: '4px 10px', fontSize: '0.78rem', background: '#FFFFFF' }}
@@ -2108,18 +2223,47 @@ export default function AdminAppClient({ initialProfiles, initialLeads, initialA
 
                             return (
                               <div key={act.id || i} style={{ background: '#FFFFFF', padding: '14px', borderRadius: '8px', border: '1px solid #FDE68A', marginBottom: '12px', boxShadow: '0 1px 3px rgba(0,0,0,0.04)' }}>
-                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
-                                  <span style={{ fontSize: '0.82rem', fontWeight: 700, color: '#92400E' }}>
-                                    #{i + 1} — {act.title || 'Untitled Initiative'}
-                                  </span>
-                                  <button 
-                                    type="button"
-                                    onClick={() => setPublicActivitiesList(prev => prev.filter((_, idx) => idx !== i))}
-                                    className="admin-img-remove-btn"
-                                    title="Delete work item"
-                                  >
-                                    <Trash2 size={13} /> Remove
-                                  </button>
+                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '10px' }}>
+                                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', minWidth: 0, flex: 1 }}>
+                                    <SequenceNumberInput
+                                      currentPosition={i + 1}
+                                      totalCount={publicActivitiesList.length}
+                                      onMoveTo={(newPos) => movePublicActivityToPosition(i, newPos)}
+                                    />
+                                    <span style={{ fontSize: '0.82rem', fontWeight: 700, color: '#92400E' }}>
+                                      — {act.title || 'Untitled Initiative'}
+                                    </span>
+                                  </div>
+                                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
+                                    <button
+                                      type="button"
+                                      onClick={() => movePublicActivityToPosition(i, i)}
+                                      disabled={i === 0}
+                                      className="btn-action-outline"
+                                      style={{ padding: '3px 6px', opacity: i === 0 ? 0.4 : 1 }}
+                                      title="Move project up"
+                                    >
+                                      <ArrowUp size={13} />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => movePublicActivityToPosition(i, i + 2)}
+                                      disabled={i === publicActivitiesList.length - 1}
+                                      className="btn-action-outline"
+                                      style={{ padding: '3px 6px', opacity: i === publicActivitiesList.length - 1 ? 0.4 : 1 }}
+                                      title="Move project down"
+                                    >
+                                      <ArrowDown size={13} />
+                                    </button>
+                                    <button 
+                                      type="button"
+                                      onClick={() => setPublicActivitiesList(prev => prev.filter((_, idx) => idx !== i))}
+                                      className="admin-img-remove-btn"
+                                      title="Delete work item"
+                                    >
+                                      <Trash2 size={13} /> Remove
+                                    </button>
+                                  </div>
                                 </div>
 
                                 <div style={{ display: 'grid', gridTemplateColumns: '1.4fr 1fr', gap: '8px', marginBottom: '8px' }}>
